@@ -11,7 +11,7 @@ export type CreateAndExposeAPISchemaVariables = {
   projectRef: string
   connectionString?: string | null
   existingPostgrestConfig: {
-    db_pool: any
+    db_pool: number | null
     max_rows: number
     db_extra_search_path: string
     db_schema: string
@@ -31,14 +31,17 @@ grant usage on schema api to anon, authenticated;
   await executeSql({ projectRef, connectionString, sql })
 
   const { db_extra_search_path, db_pool, db_schema, max_rows } = existingPostgrestConfig
+
+  const body: { max_rows: number; db_extra_search_path: string; db_schema: string; db_pool?: number } = {
+    max_rows,
+    db_extra_search_path,
+    db_schema: `api, ${db_schema}`,
+  }
+  if (db_pool !== null) body.db_pool = db_pool
+
   const { error } = await patch('/platform/projects/{ref}/config/postgrest', {
     params: { path: { ref: projectRef } },
-    body: {
-      db_pool,
-      max_rows,
-      db_extra_search_path,
-      db_schema: `api, ${db_schema}`,
-    },
+    body,
   })
 
   if (error) handleError(error)
